@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+
+      - name: Get version from tag
+        id: get_version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Build binaries
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Create Release Notes
+        id: release_notes
+        run: |
+          cat > release_notes.md << 'EOF'
+          ## RT-950 Firmware Encryption/Decryption Tool
+
+          Command-line tool for encrypting and decrypting RT-950 radio firmware files.
+
+          ### Downloads
+
+          Choose the binary for your platform:
+
+          - **macOS Intel**: `rt950crypt-darwin-amd64`
+          - **macOS Apple Silicon**: `rt950crypt-darwin-arm64`
+          - **Linux 64-bit**: `rt950crypt-linux-amd64`
+          - **Linux ARM 64-bit**: `rt950crypt-linux-arm64`
+          - **Windows 64-bit**: `rt950crypt-windows-amd64.exe`
+
+          ### Installation
+
+          1. Download the binary for your platform
+          2. Make it executable (Linux/macOS): `chmod +x rt950crypt-*`
+          3. Run: `./rt950crypt-* <input-file> <output-file>`
+
+          ### Usage
+
+          ```bash
+          # Decrypt firmware
+          ./rt950crypt firmware.btf firmware.bin
+
+          # Encrypt firmware
+          ./rt950crypt firmware.bin firmware.btf
+          ```
+
+          ### Verification
+
+          SHA-256 checksums are available in `checksums.txt`
+
+          ---
+
+          **Credits**: Original web-based tool by [nicsure](https://nicsure.github.io/950Crypt/)
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ steps.get_version.outputs.VERSION }}
+          body_path: release_notes.md
+          files: |
+            dist/rt950crypt-darwin-amd64
+            dist/rt950crypt-darwin-arm64
+            dist/rt950crypt-linux-amd64
+            dist/rt950crypt-linux-arm64
+            dist/rt950crypt-windows-amd64.exe
+            dist/checksums.txt
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
