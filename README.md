@@ -144,4 +144,4 @@ Contributions are welcome! Please ensure that any changes maintain compatibility
 ## See Also
 
 - Original web tool: https://nicsure.github.io/950Crypt/
-- RT-950 Radio information: [Add relevant links if available]
+- RT-950 Radio information: https://radtels.com
